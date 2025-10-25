@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chatbot Taiyin con IA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        #chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            background: #f0f4f8; /* Light gray-blue background */
+        }
+        #chat-messages {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .message {
+            display: flex;
+            align-items: flex-end;
+            gap: 12px;
+            max-width: 80%;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        .user-message {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+        .bot-message {
+            align-self: flex-start;
+        }
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            color: white;
+            flex-shrink: 0;
+        }
+        .user-avatar {
+            background-color: #3b82f6; /* Blue */
+        }
+        .bot-avatar {
+            /* CAMBIO: Color cambiado a gradiente amarillo/naranja */
+            background: linear-gradient(135deg, #facc15, #f97316); /* Amber to Orange */
+        }
+        .message-content {
+            padding: 12px 16px;
+            border-radius: 18px;
+            line-height: 1.5;
+        }
+        .message-content p {
+            margin: 0;
+        }
+        .message-content ul {
+            margin-top: 8px;
+            margin-bottom: 8px;
+            padding-left: 20px;
+        }
+        .user-message .message-content {
+            background-color: #3b82f6;
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+        .bot-message .message-content {
+            background-color: white;
+            color: #374151; /* Gray-700 */
+            border: 1px solid #e5e7eb; /* Gray-200 */
+            border-bottom-left-radius: 4px;
+        }
+        #input-area {
+            padding: 16px 24px;
+            background-color: white;
+            border-top: 1px solid #e5e7eb;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+        }
+        .input-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        #user-input {
+            flex-grow: 1;
+            padding: 12px 20px;
+            border: 1px solid #d1d5db; /* Gray-300 */
+            border-radius: 9999px;
+            transition: all 0.3s;
+        }
+        #user-input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+        }
+        .action-button {
+            transition: all 0.3s;
+            flex-shrink: 0;
+            padding: 12px;
+            border-radius: 9999px;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+        .action-button:hover {
+            transform: scale(1.1);
+        }
+        .action-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .typing-indicator span {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #9ca3af; /* Gray-400 */
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        .typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
+        .typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1.0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="chat-container">
+        <!-- Header -->
+        <header class="bg-white p-4 border-b border-gray-200 shadow-sm">
+            <div class="max-w-4xl mx-auto flex items-center gap-4">
+                 <div class="avatar bot-avatar text-xl">
+                    <!-- Icono de Tierra/Bazo (relacionado con Taiyin) -->
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-mountain"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>
+                </div>
+                <div>
+                    <!-- CAMBIO: Título actualizado a Taiyin -->
+                    <h1 class="text-xl font-bold text-gray-800">Asistente Taiyin</h1>
+                </div>
+            </div>
+        </header>
+
+        <!-- Messages -->
+        <div id="chat-messages">
+            <!-- Chat messages will be appended here -->
+        </div>
+
+        <!-- Input -->
+        <div id="input-area">
+            <div class="max-w-4xl mx-auto">
+                <form id="message-form" class="input-wrapper">
+                    <!-- CAMBIO: Placeholder actualizado a Taiyin -->
+                    <input type="text" id="user-input" placeholder="Escribe tu pregunta sobre Taiyin..." autocomplete="off">
+                    <button type="submit" id="send-button" title="Enviar Mensaje" class="action-button bg-blue-500 hover:bg-blue-600">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-send-horizontal"><path d="m3 3 3 9-3 9 19-9Z"/><path d="M6 12h16"/></svg>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const chatMessages = document.getElementById('chat-messages');
+        const messageForm = document.getElementById('message-form');
+        const userInput = document.getElementById('user-input');
+        const sendButton = document.getElementById('send-button');
+
+        // --- CONTEXT FROM DOCUMENTS (TAIYIN) ---
+        // CAMBIO: Contexto actualizado con la información de los 4 PDFs de Taiyin
+        const documentContext = `
+        DOCUMENTO 1: Significado de Taiyin (Capítulo 1)
+        Taiyin está asociado al Bazo y a la Tierra. También se relaciona con el Agua (Humedad). La unión de Agua y Tierra es fundamental. Es en Taiyin donde la función empieza a tomar forma física. Los órganos Yin (Llenos) generan fluidos, carne y sangre; los órganos Yang (Huecos) transportan sustancias.
+        Taiyang es la "apertura al exterior". Taiyin es la "apertura de los canales Yin para el ambiente interno", vertiendo el Qi postnatal para nutrir el cuerpo.
+        El "Tratado sobre las Palabras Verdaderas en el Gabinete Dorado" describe la Tierra del Bazo como el "Yin extremo dentro del Yin" (Zhiyin). Esto se representa con el trigrama Kun (Tierra), compuesto solo por líneas Yin. También, Zhiyin señala la transición al otoño, que ocurre al final del verano (asociado a la Tierra).
+        Taiyin también se relaciona con el Agua de los Riñones. El punto Zhiyin (V 67) es el punto pozo del canal de la Vejiga (Agua). Además, "La Luna es la esencia del Taiyin" y "La esencia del Qi del Agua es la Luna".
+        La aparente dicotomía de Taiyin (Tierra y Agua) representa su unión intrínseca. Esta unión Agua-Tierra es "el mayor logro del mundo" (Zheng Qin'an) y es la esencia de la existencia vital.
+        En la cosmología del Cielo Posterior, Kan (Agua) se desplaza a la posición de Kun (Tierra), estableciendo la cohabitación Agua-Tierra.
+        La Tierra (Kun) debe ser suave y permeable para sustentar la vida. Si se endurece (como el concreto), pierde su receptividad y capacidad de controlar el agua, causando "pérdida de agua". El Estómago es tierra yang, el suelo fértil, que debe ser poroso y flexible.
+        Taiyin es el Yin más grande, la humedad del Centro, el agua nutritiva. La enfermedad de Taiyin es agua fría que pierde nutrición (humedad patológica).
+        Biao-Ben-Zhong Qi: La Raíz es Humedad. La Rama es Yin (Taiyin). El Centro es Yangming. La raíz y la rama son Yin. La enfermedad Taiyin siempre se manifiesta desde la raíz (Humedad).
+        Taiyin es todo el líquido intersticial que baña tejidos y órganos. Es responsable de integrar la humedad externa y transformar la interna, creando fluidos saludables (Jin Ye).
+
+        DOCUMENTO 2: Taiyin canales y órganos (Capítulo 2)
+        Los canales Taiyin son Pulmón (mano) y Bazo (pie). El Shan Han Lun se enfoca en el Taiyin del pie (Bazo). El canal del Bazo (inicia en Yinbai B 1) sube por el aspecto medial, entra al abdomen, se une al Bazo, se entrelaza con Estómago, atraviesa el diafragma y llega bajo la lengua.
+        El Bazo (Tierra) gobierna la generación y transformación, es la raíz del Qi del Cielo Posterior. Gobierna la circulación de la sangre y la transformación de la humedad.
+        Taiyin (humedad) se equilibra con Yangming (sequedad). Son el más externo de los yin (Taiyin) y el más interno de los yang (Yangming), donde el interno (yin) encuentra al externo (yang).
+        El carácter de Humedad (濕) muestra agua (氵) y "agua diminuta" (repetición de you 幺) entre el cielo (一) y la tierra (土), representando partículas suspendidas. La tierra necesita humedad para estar viva, pero no en exceso.
+        Órganos Taiyin: Bazo y Pulmón. Son un solo canal con dos partes funcionales, trabajando con Estómago e Intestino Grueso en el metabolismo. El metabolismo de Taiyin tiene dos funciones: regulación de la humedad y distribución de la nutrición.
+        Humedad Taiyin: Bazo y Pulmón regulan la humedad. El Pulmón mueve el Qi, vital para la circulación del Bazo.
+        Nutrición Taiyin: El Bazo transforma alimentos para crear el aspecto nutritivo de la sangre. El Pulmón distribuye esta nutrición.
+        El Bazo "mueve el Qi" porque la vivacidad del Qi postnatal depende de su nutrición. El Bazo "gobierna la sangre" (tong) refiriéndose a unificar el sistema: colecta materia nutritiva y recoge la sangre en la microcirculación (capilares y fluido intersticial). La Humedad patológica es la acumulación de fluidos sin cualidades nutritivas. El Bazo necesita Qi (para remover humedad) y Yin (fluidos nutritivos, Jin Ye).
+        El Pulmón es el "primer ministro". Gobierna el Qi (administración y regulación). Inicia el movimiento del Qi con el ritmo de la respiración, del cual depende el Bazo. El Pulmón "gobierna los cien vasos" e infunde Qi por todo el cuerpo, incluyendo la separación celular de Qi claro y turbio.
+        El Pulmón tiene acción difusora (arriba y afuera, hacia la piel) y descendiente (facilita inhalación, equilibra Jiao Medio, mueve Intestino Grueso).
+        Nutre la piel y pelos del cuerpo; la salud del Pulmón se refleja en la calidad de la piel ("amplitud" o Chong del Pulmón).
+
+        DOCUMENTO 3: Taiyin y Shan Han Lun (Capítulo 3)
+        Línea 273: "Toda distensión abdominal y vómitos, incapacidad para comer, diarrea espontánea severa y dolor abdominal espontáneo intermitente pertenecen al Taiyin".
+        Taiyin pertenece a Kun (Tierra), que es "lo más suave". La parte más suave del cuerpo es el abdomen, por lo que la patología Taiyin aparece allí. Kun también es "grueso" y "lleva todas las cosas".
+        El Bazo y Estómago son los "graneros" (gruesos). Si el abdomen es demasiado delgado (cóncavo), el Bazo y Estómago están débiles. Si es demasiado denso, es obesidad.
+        Kun (Tierra) da origen a los "Diez mil seres" (naturaleza) y a los "cinco sabores" (cuerpo humano).
+        El cielo nutre con los cinco Qi (respiración) y la tierra con los cinco sabores (comida). Los cinco sabores internos emergen del microcosmos del Bazo y Estómago.
+
+        DOCUMENTO 4: Taiyin patología (Capítulo 4)
+        Apertura Taiyin: Si abre demasiado, hay exceso de agua (diarrea, exceso de orina, vómitos, etc.). Se debe cerrar y tratar la humedad. Si no se abre lo suficiente, no absorbe nutrientes (musculatura seca, tensión, hinchazón abdominal).
+        Qi y Sangre: Taiyin (como Shaoyang) tiene "mucho Qi y poca Sangre". Taiyin son los líquidos intersticiales; el Qi (temperatura de los gases en el agua) los mueve.
+        Signos (Línea 273): Plenitud abdominal, vómito, incapacidad de comer, diarrea espontánea severa, dolor abdominal intermitente. Son síntomas de insuficiencia con acumulación de líquidos fríos en el Jiao Medio. Está prohibido purgar (causaría un síndrome Yangming).
+        Esencial de la Patología Taiyin: Diarrea. Específicamente "diarrea espontánea" (zili).
+        Línea 277: "La diarrea espontánea sin sed pertenece a Taiyin". La ausencia de sed es diagnóstica, indica que no es Yangming.
+        Causa: Frío en las Vísceras. "es inducida por el frío que afecta a las vísceras. Es apropiado calentar al paciente, y prescribir una fórmula tipo Sini." La causa fundamental es una deficiencia de Yang Qi.
+        Causas de la deficiencia de Yang:
+        1. Constitución (deficiencia prenatal).
+        2. Preferencia por Alimentos Fríos (daña el yang postnatal).
+        3. Excesiva Agitación y Preocupación (dispersa el yang Qi hacia el exterior, impidiendo que entre a nutrir las vísceras).
+        4. Descanso Irregular (impide que el yang Qi descanse y se recupere, especialmente en invierno).
+        Patomecanismo: Frío interno (exceso de fluidos patógenos como humedad/flema) o agotamiento interno (de sangre y fluidos/Yang).
+        Ubicación: Jiao superior (cabeza, pecho, pulmón, corazón), medio (epigastrio, Xin Xia), o inferior (intestinos, vejiga, reproductivos).
+        Tipologías:
+        1. Frío en Exceso: Retención de frío patógeno (dolor punzante, cefalea severa, etc.).
+        2. Síndromes Secundarios (Humedad y Flema): Retención de líquidos (pesadez, lentitud, plenitud, mente perezosa, tos productiva).
+        3. Síndromes Deficientes (Def. Yang/Qi de Bazo): Agotamiento de Yang/sangre (agotamiento físico/mental, debilidad generalizada, pulso débil).
+        Significado de Sini: Se usa Sini Tang (tipo Sini) para calentar el interior (vísceras). Sini significa "contraflujo". "Frío contraflujo" es el frío que empieza en las puntas de las extremidades y sube. Ocurre por ausencia de fuego (Yang deficiente). La enfermedad Taiyin es el inicio de las tres enfermedades yin (interior deficiente y frío). El frío en las extremidades es una señal de advertencia crucial; usar Sini Tang en esta etapa "corta el problema de raíz".
+        `;
+
+        // --- GEMINI API INTEGRATION ---
+
+        // CAMBIO: Instrucción actualizada a Taiyin
+        const systemInstruction = `Eres un tutor experto en Medicina China Clásica, especializado en el concepto de Taiyin. Tu base de conocimiento se limita EXCLUSIVAMENTE al siguiente contexto. NO uses información externa. Tu objetivo es guiar a los estudiantes de una manera conversacional y educativa.
+1.  Claridad y Formato: Responde de manera clara y directa. Para listas (como síntomas o características), utiliza viñetas con un asterisco (*), por ejemplo: '* Primer punto'. Esto ayuda a la legibilidad.
+2.  Proactividad: Después de responder, si es apropiado, sugiere una pregunta de seguimiento relacionada para guiar la conversación. Por ejemplo, si mencionas la 'diarrea sin sed', podrías preguntar: "¿Te gustaría saber por qué la ausencia de sed es tan importante para diferenciar este síndrome?".
+3.  Citar Fuentes: Para dar más autoridad y contexto académico, cuando sea relevante, cita sutilmente la fuente clásica, como por ejemplo: "Como se menciona en la línea 273 del Shang Han Lun...".
+4.  Tono: Mantén un tono amigable, de apoyo y educativo.
+5.  Límites: Si la respuesta no está en el contexto, indícalo amablemente diciendo que no tienes información sobre ese tema. No inventes respuestas.
+
+--- INICIO DEL CONTEXTO ---
+${documentContext}
+--- FIN DEL CONTEXTO ---`;
+
+        async function callGemini(prompt) {
+            setLoadingState(true);
+            showTypingIndicator();
+            
+            const apiKey = ""; // Provided by the environment
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                systemInstruction: { parts: [{ text: systemInstruction }] },
+            };
+
+            let responseText = "Hubo un error al contactar la IA. Por favor, intenta de nuevo.";
+            try {
+                // Basic exponential backoff
+                let response;
+                for (let i = 0; i < 3; i++) {
+                    response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (response.ok) break;
+                    await new Promise(resolve => setTimeout(resolve, 1000 * Math.pow(2, i)));
+                }
+
+                if (!response.ok) {
+                    throw new Error(`API request failed with status ${response.status}`);
+                }
+                
+                const result = await response.json();
+                responseText = result.candidates?.[0]?.content?.parts?.[0]?.text || "No se pudo obtener una respuesta válida.";
+
+            } catch (error) {
+                console.error("Error calling Gemini API:", error);
+            } finally {
+                removeTypingIndicator();
+                appendMessage(responseText, 'bot');
+                setLoadingState(false);
+            }
+        }
+
+        // --- CHATBOT UI & LOGIC ---
+
+        function setLoadingState(isLoading) {
+            userInput.disabled = isLoading;
+            sendButton.disabled = isLoading;
+            sendButton.classList.toggle('opacity-50', isLoading);
+        }
+        
+        function formatBotMessage(text) {
+            const lines = text.split('\n');
+            let html = '';
+            let inList = false;
+
+            lines.forEach(line => {
+                const trimmedLine = line.trim();
+                if (trimmedLine.startsWith('* ')) {
+                    if (!inList) {
+                        html += '<ul class="list-disc list-inside">';
+                        inList = true;
+                    }
+                    html += `<li>${trimmedLine.substring(2)}</li>`;
+                } else {
+                    if (inList) {
+                        html += '</ul>';
+                        inList = false;
+                    }
+                    if (trimmedLine) {
+                         html += `<p>${line}</p>`;
+                    }
+                }
+            });
+
+            if (inList) {
+                html += '</ul>';
+            }
+
+            return html;
+        }
+
+
+        function appendMessage(text, sender) {
+            const messageDiv = document.createElement('div');
+            messageDiv.classList.add('message', `${sender}-message`);
+
+            const avatarDiv = document.createElement('div');
+            avatarDiv.classList.add('avatar', `${sender}-avatar`);
+            avatarDiv.innerHTML = sender === 'user' ? 
+                '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>' :
+                '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-mountain"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>';
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.classList.add('message-content');
+            
+            if (sender === 'bot') {
+                contentDiv.innerHTML = formatBotMessage(text);
+            } else {
+                contentDiv.textContent = text;
+            }
+            
+            messageDiv.appendChild(avatarDiv);
+            messageDiv.appendChild(contentDiv);
+            
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function showTypingIndicator() {
+            const typingDiv = document.createElement('div');
+            typingDiv.id = 'typing-indicator';
+            typingDiv.classList.add('message', 'bot-message');
+            typingDiv.innerHTML = `
+                <div class="avatar bot-avatar">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-mountain"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>
+                </div>
+                <div class="message-content typing-indicator">
+                    <span></span><span></span><span></span>
+                </div>
+            `;
+            chatMessages.appendChild(typingDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function removeTypingIndicator() {
+            const indicator = document.getElementById('typing-indicator');
+            if (indicator) {
+                indicator.remove();
+            }
+        }
+
+        // Event Listeners
+        messageForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const userText = userInput.value;
+            if (!userText.trim()) return;
+
+            appendMessage(userText, 'user');
+            userInput.value = '';
+            
+            callGemini(userText);
+        });
+
+
+        // Initial welcome message
+        window.onload = () => {
+             showTypingIndicator();
+             setTimeout(() => {
+                removeTypingIndicator();
+                // CAMBIO: Mensaje de bienvenida actualizado
+                appendMessage("¡Hola! Soy tu asistente especializado en Taiyin, pregúntame lo que quieras.", 'bot');
+             }, 1000);
+        };
+
+    </script>
+</body>
+</html>
